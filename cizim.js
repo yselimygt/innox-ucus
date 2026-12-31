@@ -1,6 +1,6 @@
 // Innox Uçuş – Innox Koşu'dan alınan çizimler: alev, pervane izi, gökyüzü, kar, tüy ışığı ve model sadeleştirme.
 import * as THREE from 'three';
-import { C, ORTAK, DOKU, boya, birles, kutu, silindir, sik } from './ortak/yapi.js';
+import { C, ORTAK, DOKU, boya, birles, kutu, silindir, kure, sik } from './ortak/yapi.js';
 
 /** Alev: ortada kıvrılan uzun bir dil, çevresinde kısa diller. Dibi sarı, ucu kızıl. */
 export function alevGeo() {
@@ -67,3 +67,7 @@ const gucSekil = {
   yavas: () => birles([silindir('#7d5bd6', .5, .5, .14, 0, 0, 0, 20, Math.PI / 2), silindir('#fff6e6', .4, .4, .18, 0, 0, 0, 20, Math.PI / 2), kutu('#0f3d4c', .07, .28, .2, 0, .12, 0), kutu('#0f3d4c', .22, .07, .2, .09, 0, 0), ...[-.3, .3].map(x => silindir('#ffd34d', .11, .11, .16, x, .48, 0, 10, 0, x < 0 ? .6 : -.6))]),
 };
 const gucHazir = {}; export const gucGeo = t => gucHazir[t] ||= sik(gucSekil[t]());
+export function dronGeo() {
+  const p = [kure('#0f3d4c', .42, 0, 0, 0, 2), kure('#e8324f', .19, 0, .02, -.32, 2), kure('#ffffff', .07, .05, .1, -.48), kure('#ff5470', .13, 0, .1, .36), kutu('#ffd34d', .5, .06, .1, 0, -.12, .4)];
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) p.push(kutu('#5b8e94', .6, .07, .1, x * .4, .12, z * .3, -x * z * .6), silindir('#c3d6d4', .3, .3, .03, x * .68, .24, z * .5, 12), silindir('#0f3d4c', .05, .05, .16, x * .68, .18, z * .5, 6)); return birles(p);
+}

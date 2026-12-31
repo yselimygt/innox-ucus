@@ -7,6 +7,8 @@ InnoMIS Community'nin maskotu Innox, kuyruğuyla Konya'nın üstünde uçuyor. T
 - Dokuz bölge: Mevlana, Zafer, Kampüs, Alaaddin, Sille, Meram, Selçuklu, Kelebekler Vadisi, Konya Ovası
 - Güçler: mıknatıs, yavaş çekim, çift puan
 - Her gün üç görev
+- Dron kapışması
+- Yılbaşı, Şeb-i Arus, 23 Nisan ve 29 Ekim süsleri
 - İki mod: Klasik ve Innox'un gözünden Tilki Gözü
 - Günün uçuşu, skor kartı ve arkadaşına meydan okuma bağlantısı
 - Alevle ve madalyayla açılan kostümler

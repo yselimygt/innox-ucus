@@ -13,7 +13,12 @@ export const karma = (...L) => { let h = 0x9E3779B9; for (const v of L) { h = Ma
 /** Günün tohumu: aynı gün herkese aynı gökyüzü. */
 export const gunTohum = g => karma(...[...g].map(c => c.charCodeAt(0)), 53);
 
-export const sutunX = n => ILK + n * ARALIK;
+// Dron kapışması: 8. sütundan sonra, ardından her 24 sütunda bir. O arada 6 sütunluk boş bir gökyüzü açılır; sütunların sırası değişmez.
+const DRON_ILK = 8, DRON_ARA = 24, DRON_BOY = 6, TOP_V = 3.6, TOP_R = .4; export const DRON_UZ = 5.6;
+const arenaVar = n => n >= DRON_ILK && (n - DRON_ILK) % DRON_ARA === 0, arenaSay = n => n < DRON_ILK ? 0 : Math.floor((n - DRON_ILK) / DRON_ARA) + 1;
+export const sutunX = n => ILK + (n + DRON_BOY * arenaSay(n)) * ARALIK;
+/** x konumundaki sütun sırası (kesirli); kapışma boşluğunda bir sonraki sütun sayılır. */
+export const sutunNo = x => { const u = (x - ILK) / ARALIK; for (let i = 0; ; i++) if (u < DRON_ILK + DRON_ARA * i + DRON_BOY * i + 2.5) return Math.max(u - DRON_BOY * i, i ? DRON_ILK + DRON_ARA * (i - 1) - .4 : u); };
 
 /** Zorluk 0-1: ilk 10 sütun hiç değişmez, sonra 90. sütuna kadar yavaş yavaş artar. */
 export const zorluk = n => { const u = Math.min(1, Math.max(0, (n - 10) / 80)); return u * u * (3 - 2 * u); };
@@ -21,7 +26,7 @@ const HAREKET = 30;   // bu sütundan sonra bazıları iner çıkar
 
 export class Ucus {
   constructor(tohum = Date.now()) {
-    this.r = rastgele(karma(tohum, 7)); this.rg = rastgele(karma(tohum, 21)); this.ilkB = karma(tohum, 3) % BOLGE.length; this.guc = []; this.gucNo = 5 + (this.rg() * 3 | 0); this.sure = { miknatis: 0, yavas: 0, ikikat: 0 }; this.gecilen = 0; this.p = { x: 0, y: 7, vy: 0, koruma: 0 }; this.sutun = []; this.alev = []; this.olay = [];
+    this.tohum = tohum;     this.r = rastgele(karma(tohum, 7)); this.rg = rastgele(karma(tohum, 21)); this.ilkB = karma(tohum, 3) % BOLGE.length; this.guc = []; this.gucNo = 5 + (this.rg() * 3 | 0); this.sure = { miknatis: 0, yavas: 0, ikikat: 0 }; this.gecilen = 0; this.arenalar = []; this.toplar = []; this.p = { x: 0, y: 7, vy: 0, koruma: 0 }; this.sutun = []; this.alev = []; this.olay = [];
     this.puan = 0; this.toplanan = 0; this.dolu = 0; this.kalkan = false; this.bitti = null; this.yerde = false; this.t = 0; this.son = 7; this.uret();
   }
   /** n. sütunun bölgesi. Her uçuş tohumuna göre başka bir bölgeden başlar. */
@@ -32,9 +37,24 @@ export class Ucus {
       const n = this.no = (this.no ?? -1) + 1, r = this.r, z = zorluk(n), bos = 4.6 - .8 * z, a = r(), b = r(), c = r(), d = r(), fark = 2.4 + .6 * z, alt = 1.5 + bos / 2, ust = TAVAN - 1.1 - bos / 2;
       let y = this.son + (a * 2 - 1) * fark; if (Math.abs(y - this.son) < .7) y = this.son + (a < .5 ? -1 : 1) * (.7 + a); if (y < alt) y = alt + (alt - y) * .6; if (y > ust) y = ust - (y - ust) * .6;
       const S = { n, x: sutunX(n), y, bos, oyna: n >= HAREKET && b < .15 + .25 * z ? .3 + .4 * z : 0, faz: c * 6.28, gecti: false, kirik: false }, yy = this.son; this.sutun.push(S); this.son = y;
+      if (arenaVar(n)) this.arenaKur(n);
       if (n === this.gucNo) { const T = Object.keys(GUC); this.guc.push({ x: S.x - ARALIK / 2, y: (yy + y) / 2 + .3, tip: T[this.rg() * T.length | 0], al: false }); this.gucNo = n + 8 + (this.rg() * 5 | 0); }   // güçlerin yeri ayrı diziden gelir, sütunlar eskisiyle aynı kalır
       else if (n) this.alev.push({ x: S.x - ARALIK / 2, y: (yy + y) / 2 + .5, al: false }); this.alev.push({ x: S.x, y: y + (d * 2 - 1) * .7, al: false, s: S });
     }
+  }
+  arenaKur(n) {
+    const s0 = sutunX(n - 1) + 5, s1 = sutunX(n) - 9, r = rastgele(karma(this.tohum, 31, n)), A = { n, s0, s1, durum: 0, can: 0, top: 0, y: 7, bekle: 1.2, sarj: 0, ara: .85 - .25 * zorluk(n), vurus: 0 }, a = 2.6 + r() * 1.2, f = r() * 6.28, w = .2 + r() * .06; let k = 0;
+    for (let x = s0 + 4; x < s1 - 1; x += 1.9) { this.alev.push({ x, y: 6.9 + Math.sin(x * w + f) * a, al: false, ar: A }); k++; } A.can = A.top = Math.round(k * .62); this.arenalar.push(A);
+  }
+  get arena() { return this.arenalar[0]?.durum === 1 ? this.arenalar[0] : null; }
+  /** Dron önde uçar ve yüksekliğini oyuncuya uydurur; ateşten önce durup kızarır, sonra bulunduğu yükseklikten dümdüz atar. */
+  arenaAdim(dt) {
+    const A = this.arenalar[0], p = this.p; if (A) {
+      if (!A.durum && p.x > A.s0) { A.durum = 1; A.y = p.y; this.olay.push(['kapisma']); } if (p.x > A.s1 + 14) this.arenalar.shift();
+      if (A.durum === 1) { if (p.x > A.s1) { A.durum = 3; this.olay.push(['dronkacti']); } else if (A.sarj > 0) { if ((A.sarj -= dt) <= 0) { this.toplar.push({ x: p.x + DRON_UZ - .7, y: A.y }); A.bekle = A.ara; this.olay.push(['ates']); } } else { A.y += Math.max(-6.5 * dt, Math.min(6.5 * dt, Math.max(1, Math.min(12.4, p.y)) - A.y)); if ((A.bekle -= dt) <= 0 && p.x < A.s1 - 7) A.sarj = .42; } }
+    }
+    for (const t of this.toplar) { t.x -= TOP_V * dt; if (t.yok || p.koruma > 0 || (t.x - p.x) ** 2 + (t.y - p.y) ** 2 > (R + TOP_R) ** 2) continue; t.yok = true; if (this.kalkan) { this.kalkan = false; p.koruma = 1.2; this.olay.push(['kir', null]); } else if (A && !A.vurus) { A.vurus = 1; p.koruma = 1; p.vy = 5; this.olay.push(['vuruldu']); } else { this.bitti = 'dron'; p.vy = Math.min(p.vy, 4); this.olay.push(['bitti']); return; } }
+    this.toplar = this.toplar.filter(t => !t.yok && t.x > p.x - 14);
   }
   /** Sütunun o anki boşluk ortası; ileri sütunların bir kısmı iner çıkar. */
   orta(S, t = this.t) { return S.y + (S.oyna ? Math.sin(t * 1.5 + S.faz) * S.oyna : 0); }
@@ -46,9 +66,9 @@ export class Ucus {
     p.vy = Math.max(DUS_SINIR, p.vy - YERCEKIMI * dt); p.y += p.vy * dt;
     if (this.bitti) { p.x += this.hiz() * .25 * dt; if (p.y <= 0) { p.y = 0; p.vy = 0; this.yerde = true; this.olay.push(['yer']); } return; }
     p.x += this.hiz() * dt; p.koruma = Math.max(0, p.koruma - dt); if (p.y > TAVAN) { p.y = TAVAN; p.vy = Math.min(p.vy, 0); }
-    this.uret();
+    this.uret(); this.arenaAdim(dt); if (this.bitti) return;
     for (const S of this.sutun) if (!S.gecti && p.x > S.x) { const e = this.puan; S.gecti = true; this.gecilen++; this.puan += G.ikikat > 0 ? 2 : 1; this.olay.push(['gecti', e]); if (this.gecilen % BOLGE_N === 0) this.olay.push(['bolge', this.bolge(this.gecilen)]); }
-    for (const a of this.alev) if (!a.al) { const y = a.s ? a.y + this.orta(a.s) - a.s.y : a.y; if (G.miknatis > 0 ? Math.abs(a.x - p.x) < 3.2 && Math.abs(y - p.y) < 6 : Math.abs(a.x - p.x) < .85 && Math.abs(y - p.y) < 1) { a.al = true; this.toplanan++; this.olay.push(['alev', a]); if (!this.kalkan && ++this.dolu >= KALKAN_ALEV) { this.kalkan = true; this.dolu = 0; this.olay.push(['kalkan']); } } }
+    for (const a of this.alev) if (!a.al) { const y = a.s ? a.y + this.orta(a.s) - a.s.y : a.y; if (G.miknatis > 0 ? Math.abs(a.x - p.x) < 3.2 && Math.abs(y - p.y) < 6 : Math.abs(a.x - p.x) < .85 && Math.abs(y - p.y) < 1) { a.al = true; this.toplanan++; this.olay.push(['alev', a]); const A = a.ar; if (A?.durum === 1 && --A.can <= 0) { const e = this.puan; A.durum = 2; this.toplar = []; this.puan += 5 * (G.ikikat > 0 ? 2 : 1); this.toplanan += 15; this.olay.push(['dronvur', e]); } if (!this.kalkan && ++this.dolu >= KALKAN_ALEV) { this.kalkan = true; this.dolu = 0; this.olay.push(['kalkan']); } } }
     for (const g of this.guc) if (!g.al && Math.abs(g.x - p.x) < 1 && Math.abs(g.y - p.y) < 1.15) { g.al = true; G[g.tip] = GUC[g.tip].sure; this.olay.push(['guc', g.tip]); }
     const S = p.koruma > 0 ? null : this.carpar(p.x, p.y, this.t), yer = p.y < R;
     if (S || yer) { if (this.kalkan || (yer && p.koruma > 0)) { if (this.kalkan) { this.kalkan = false; p.koruma = 1.2; if (S) S.kirik = true; this.olay.push(['kir', S]); } p.vy = yer ? CIRP * 1.25 : CIRP * .8; if (yer) p.y = R; } else { this.bitti = S ? 'sutun' : 'yer'; p.vy = Math.min(p.vy, 4); if (yer) { p.y = 0; this.yerde = true; } this.olay.push(['bitti']); } }

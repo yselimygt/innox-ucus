@@ -1,6 +1,7 @@
 // Innox Uçuş – akış, girdi, arayüz ve kayıt.
 import { Ucus, BOLGE, GUC, KALKAN_ALEV, ARALIK, sutunX, gunTohum, madalya, MADALYA } from './kural.js';
 import { gorevBak, gorevEkle, seriOdul } from './gorev.js';
+import { OZEL, ozelGun } from './ortak/ozel.js';
 import { DOLAP, acilan, giyimAyikla } from './gardirop.js';
 import { gunYaz, adTemiz, meydanYaz, meydanOku, kartYazi, kartCiz, paylas, paylasir } from './kart.js';
 import { Sahne } from './sahne.js';
@@ -18,7 +19,10 @@ function duyur(y, ms = 1700) { duyuT = performance.now(); const u = $('uyari'); 
 /** Menüde Innox engelsiz bir gökyüzünde süzülür. */
 function gezinti() { const o = new Ucus(1); o.sutun = []; o.alev = []; o.guc = []; o.ilkB = 0; o.p.y = 5.4; o.p.x = 9; return o; }
 function modCiz() { for (const r of document.querySelectorAll('[name=mod]')) r.checked = r.value === kayit.mod; $('rekor').textContent = kayit[rekorAd()]; }
-function menu() { muzik(false); document.body.removeAttribute('data-goz'); O = gezinti(); S.temizle(); S.kamIlk = true; S.donus = .42; const G = bugun(); modCiz(); $('gunNot').textContent = G?.p ? `En iyin ${G.p}` : gunYaz(gunAdi()); meydanCiz(); gorevSay(); git('menu'); $('oyna').focus({ preventScroll: true }); }
+// Özel gün: süsler o gün asılır, günün ilk biten uçuşu kostümü açar.
+let ozel = null;
+function ozelBak(ad = ozelGun(gunAdi())) { ozel = ad; S.ozelKur(ad); const q = ad && OZEL[ad], e = $('ozelNot'); e.hidden = !q || kayit.kostum.includes(q.kostum); if (q) e.textContent = `${q.ad}: bir uçuş yap, ${DOLAP[q.kostum].ad} senin`; }
+function menu() { muzik(false); document.body.removeAttribute('data-goz'); O = gezinti(); S.temizle(); S.kamIlk = true; S.donus = .42; ozelBak(); document.body.removeAttribute('data-kapisma'); const G = bugun(); modCiz(); $('gunNot').textContent = G?.p ? `En iyin ${G.p}` : gunYaz(gunAdi()); meydanCiz(); gorevSay(); git('menu'); $('oyna').focus({ preventScroll: true }); }
 /** Toplanan alevler uçuş biterken ya da bırakılırken bir kez keseye geçer. */
 function kesele() { const n = O.toplanan - (O.eklenen || 0); if (n > 0) { kayit.kese += n; O.eklenen = O.toplanan; } }
 // Meydan okuma: bağlantıdaki tohum aynı sütunları kurar, arkadaşın bayrağı geçtiği son sütunun arkasında durur.
@@ -26,7 +30,7 @@ let meydan = null; const meydanAl = () => { meydan = meydanOku(location.hash); i
 function meydanCiz() { const M = meydan; $('meydanOyna').hidden = !M; if (!M) return; $('meydanAd').textContent = `${M.ad} seni yarışa çağırıyor`; $('meydanNot').textContent = `${M.gun ? M.gun === gunAdi() ? 'Günün uçuşunda' : gunYaz(M.gun) + ' uçuşunda' : 'Aynı gökyüzünde'} ${M.p} puan topladı`; }
 function hedefCiz(once = O.puan) { const M = O.meydan; $('hedef').hidden = !M; if (!M) return; const k = M.p - O.puan; $('hedef').textContent = k > 0 ? `${M.ad}: ${k} puan` : k ? `${M.ad} geride` : `${M.ad} ile berabere`; $('hedef').className = k < 0 ? 'gecti' : ''; if (once <= M.p && k < 0) { duyur(`${M.ad} geride kaldı!`, 2200); S.konfeti(O.p); cal('gorev'); titre(80); } }
 function hazirla(gun, M) {
-  document.activeElement?.blur?.(); const tohum = M ? M.tohum : gun ? gunTohum(gun) : Math.random() * 2 ** 32 >>> 0; if (M) gun = M.gun === gunAdi() ? M.gun : null; else if (meydan?.tohum === tohum) M = meydan; O = new Ucus(tohum); O.tohum = tohum; S.gozMod = O.goz = goz(); document.body.toggleAttribute('data-goz', O.goz); O.gun = gun || null; O.yaris = !!M && !gun; O.meydan = M ? { ...M, x: sutunX(M.s - 1) + ARALIK / 2 } : null; if (M) S.bayrakYaz(M.ad, `${M.p} puan`); S.temizle(); birikim = 0; bittiT = 0; $('uyari').classList.remove('gor'); puanYaz(); kalkanCiz(); hedefCiz(); $('ipBas').textContent = DOKUN ? 'Dokun, kuyruğunla yüksel' : 'Tıkla ya da boşluğa bas'; $('ipNot').textContent = M ? `${M.ad} ${M.p} puan topladı. Bayrağını yakala.` : O.goz && !kayit.gozGor ? 'Yeşil halka doğru yükseklik demek. Soluk halka bir sonraki boşluk.' : kayit.oynandi < 3 ? `Sütunların arasından geç. ${KALKAN_ALEV} alev bir kalkan verir.` : gun ? 'Bugün herkes aynı gökyüzünde.' : 'Hazır olunca başla.';
+  document.activeElement?.blur?.(); const tohum = M ? M.tohum : gun ? gunTohum(gun) : Math.random() * 2 ** 32 >>> 0; if (M) gun = M.gun === gunAdi() ? M.gun : null; else if (meydan?.tohum === tohum) M = meydan; O = new Ucus(tohum); O.tohum = tohum; S.gozMod = O.goz = goz(); document.body.toggleAttribute('data-goz', O.goz); O.gun = gun || null; O.yaris = !!M && !gun; O.meydan = M ? { ...M, x: sutunX(M.s - 1) + ARALIK / 2 } : null; if (M) S.bayrakYaz(M.ad, `${M.p} puan`); S.temizle(); birikim = 0; bittiT = 0; $('uyari').classList.remove('gor'); puanYaz(); kalkanCiz(); hedefCiz(); document.body.removeAttribute('data-kapisma'); $('ipBas').textContent = DOKUN ? 'Dokun, kuyruğunla yüksel' : 'Tıkla ya da boşluğa bas'; $('ipNot').textContent = M ? `${M.ad} ${M.p} puan topladı. Bayrağını yakala.` : O.goz && !kayit.gozGor ? 'Yeşil halka doğru yükseklik demek. Soluk halka bir sonraki boşluk.' : kayit.oynandi < 3 ? `Sütunların arasından geç. ${KALKAN_ALEV} alev bir kalkan verir.` : gun ? 'Bugün herkes aynı gökyüzünde.' : 'Hazır olunca başla.';
   muzikBolge(MUZIK[O.bolge(0)], true); gucCiz(); muzik(true); git('hazir');
 }
 const puanYaz = () => { $('puan').textContent = O.puan; }, kalkanCiz = () => { $('kalkanlik').className = O.kalkan ? 'dolu' : ''; document.body.toggleAttribute('data-kalkan', O.kalkan); $('kalkanBar').style.transform = `scaleX(${O.dolu / KALKAN_ALEV})`; };
@@ -38,14 +42,15 @@ function surdur() { if (ekran !== 'dur') return; document.activeElement?.blur?.(
 const yenidenUc = () => gecisle(() => O.yaris ? hazirla(null, O.meydan) : hazirla(O.gun ? gunAdi() : null));
 function bitir() {
   const p = O.puan, m = madalya(p), G = O.gun, Y = O.yaris, M = O.meydan, eski = G ? (bugun()?.p ?? 0) : kayit[rekorAd()], yeni = !Y && p > eski, gecti = M && p > M.p; kayit.oynandi++; if (O.goz) kayit.gozGor = 1; gorev('ucus'); if (G) gorev('gunun'); kesele(); let acik = [];
-  if (!Y) { kayit.enIyi = Math.max(kayit.enIyi, p); acik = acilan(kayit.enIyi, kayit.kostum); kayit.kostum.push(...acik); }   // arkadaşın gökyüzü ezberlenebildiği için rekora ve madalya kostümüne sayılmaz
+  if (!Y) { kayit.enIyi = Math.max(kayit.enIyi, p); acik = acilan(kayit.enIyi, kayit.kostum); kayit.kostum.push(...acik); } { const k = ozel && OZEL[ozel].kostum; if (k && !kayit.kostum.includes(k)) { kayit.kostum.push(k); acik.push(k); } }   // arkadaşın gökyüzü ezberlenebildiği için rekora ve madalya kostümüne sayılmaz
   if (G) { if (G === gunAdi()) kayit.gun = { t: G, p: Math.max(p, eski), g: yeni ? O.goz : bugun()?.g || false, n: (bugun()?.n || 0) + 1 }; } else if (!Y) kayit[rekorAd()] = Math.max(p, eski); sakla();
-  const s = [...MADALYA].reverse().find(q => q[0] > p); $('bittiBaslik').textContent = O.bitti === 'yer' ? 'Yere indin!' : 'Sütuna çarptın!'; $('sonPuan').textContent = p; $('madalya').setAttribute('class', m ? m[2] : 'yok'); $('sonMadalya').textContent = m ? m[1] : `Madalyaya ${s[0] - p} puan kaldı`; $('gunEtiket').hidden = !G; if (G) $('gunEtiket').textContent = 'Günün uçuşu, ' + gunYaz(G);
+  const s = [...MADALYA].reverse().find(q => q[0] > p); $('bittiBaslik').textContent = O.bitti === 'dron' ? 'Dron vurdu!' : O.bitti === 'yer' ? 'Yere indin!' : 'Sütuna çarptın!'; $('sonPuan').textContent = p; $('madalya').setAttribute('class', m ? m[2] : 'yok'); $('sonMadalya').textContent = m ? m[1] : `Madalyaya ${s[0] - p} puan kaldı`; $('gunEtiket').hidden = !G; if (G) $('gunEtiket').textContent = 'Günün uçuşu, ' + gunYaz(G);
   $('sonRekor').textContent = yeni ? G ? 'Bugünkü en iyin bu' : 'Yeni rekor' : `${G ? 'Bugünkü en iyin' : 'Rekorun'} ${eski}`; $('sonRekor').className = yeni ? 'yeni' : ''; $('sonRekor').hidden = Y; $('meydanSonuc').hidden = !M; if (M) $('meydanSonuc').textContent = gecti ? `${M.ad} geçildi: ${p - M.p} puan öndesin` : p < M.p ? `${M.ad} ${M.p - p} puan önde` : `${M.ad} ile berabere`; $('odulSatir').hidden = !acik.length; if (acik.length) $('odulSatir').textContent = `Yeni kostüm: ${acik.map(k => DOLAP[k].ad).join(', ')}`; $('kartAc').hidden = !p; git('bitti'); bittiT = performance.now(); if (yeni || gecti) { S.konfeti(O.p); cal('gorev'); }
 }
 // ------------------------------------------------------------------ güçler ve günlük görevler
 const gucEl = Object.fromEntries(Object.entries(GUC).map(([k, g]) => { const e = document.createElement('div'); e.className = 'guc'; e.hidden = true; e.innerHTML = `${g.ad}<div><i></i></div>`; $('gucler').append(e); return [k, e]; }));
-function gucCiz() { for (const k in gucEl) { const v = O.sure[k], e = gucEl[k]; if (e.hidden !== !(v > 0)) e.hidden = !(v > 0); if (v > 0) e.querySelector('i').style.transform = `scaleX(${(v / GUC[k].sure).toFixed(3)})`; } }
+const dronBar = () => { const A = O.arena; if (A) $('dronBar').style.transform = `scaleX(${Math.max(0, A.can / A.top)})`; };
+function gucCiz() { dronBar(); for (const k in gucEl) { const v = O.sure[k], e = gucEl[k]; if (e.hidden !== !(v > 0)) e.hidden = !(v > 0); if (v > 0) e.querySelector('i').style.transform = `scaleX(${(v / GUC[k].sure).toFixed(3)})`; } }
 let gorevSira = 0;
 /** Görev iletileri birbirini ezmesin diye sırayla çıkar. */
 function gorev(ad, n = 1) { const L = gorevEkle(kayit, gunAdi(), ad, n); if (!L.length) return; sakla(); for (const y of L) { const bekle = Math.max(0, gorevSira - performance.now()); gorevSira = performance.now() + bekle + 1900; setTimeout(() => { if (ekran === 'uc') duyur(y, 1800); cal('gorev'); }, bekle + 350); } if (ekran !== 'uc') gorevSay(); }
@@ -57,10 +62,10 @@ function gorevCiz() {
 // ------------------------------------------------------------------ kostümler
 const ALEV_IK = '<svg class="alev" viewBox="0 0 24 30" aria-hidden="true"><use href="#alevSekil"/></svg>';
 function kostumCiz() {
-  $('kese').textContent = kayit.kese; $('kostumListe').innerHTML = Object.entries(DOLAP).map(([k, q]) => { const var_ = kayit.kostum.includes(k), giyik = kayit.giyilen[q.yuva] === k; return `<button data-k="${k}" aria-pressed="${giyik}" ${!var_ && (q.puan || kayit.kese < q.fiyat) ? 'disabled' : ''}>${q.ad}<small>${giyik ? 'Giyili' : var_ ? 'Giy' : q.puan ? `${q.puan} puanda açılır` : ALEV_IK + q.fiyat}</small></button>`; }).join('');
+  $('kese').textContent = kayit.kese; $('kostumListe').innerHTML = Object.entries(DOLAP).map(([k, q]) => { const var_ = kayit.kostum.includes(k), giyik = kayit.giyilen[q.yuva] === k; return `<button data-k="${k}" aria-pressed="${giyik}" ${!var_ && (q.puan || q.gun || kayit.kese < q.fiyat) ? 'disabled' : ''}>${q.ad}<small>${giyik ? 'Giyili' : var_ ? 'Giy' : q.gun ? q.ne : q.puan ? `${q.puan} puanda açılır` : ALEV_IK + q.fiyat}</small></button>`; }).join('');
 }
 function kostumSec(k) {
-  const q = DOLAP[k]; if (!q) return; if (!kayit.kostum.includes(k)) { if (q.puan || kayit.kese < q.fiyat) return; kayit.kese -= q.fiyat; kayit.kostum.push(k); kayit.giyilen[q.yuva] = k; cal('guc'); } else { kayit.giyilen[q.yuva] = kayit.giyilen[q.yuva] === k ? null : k; cal('tik'); }
+  const q = DOLAP[k]; if (!q) return; if (!kayit.kostum.includes(k)) { if (q.puan || q.gun || kayit.kese < q.fiyat) return; kayit.kese -= q.fiyat; kayit.kostum.push(k); kayit.giyilen[q.yuva] = k; cal('guc'); } else { kayit.giyilen[q.yuva] = kayit.giyilen[q.yuva] === k ? null : k; cal('tik'); }
   S.h.numaraYap('burgu', .7); sakla(); S.giydir(kayit.giyilen); kostumCiz(); $('kostumListe').querySelector(`[data-k=${k}]`)?.focus({ preventScroll: true });
 }
 // ------------------------------------------------------------------ skor kartı
@@ -71,16 +76,23 @@ async function kartAc() {
   try { await new Promise(r => setTimeout(r, 60)); const c = await kartCiz(K, S.portre(), kayit.ad, YEREL ? '' : ADRES.replace(/^https?:\/\/|\/$/g, '')), b = await new Promise(r => c.toBlob(r, 'image/png')); if (no !== kartNo) return; if (!b) throw new Error('kart'); kartBlob = b; URL.revokeObjectURL(kartUrl); $('kartResim').src = kartUrl = URL.createObjectURL(b); $('kartResim').alt = `Skor kartı: ${K.p} puan`; $('kartResim').hidden = false; $('kartPaylas').disabled = false; $('kartDurum').textContent = 'Bağlantını açan, gökyüzünde bayrağını görür.'; }
   catch (e) { console.error(e); if (no === kartNo) $('kartDurum').textContent = 'Kart hazırlanamadı. Kapatıp yeniden dene.'; }
 }
+/** Puan artınca: v önceki puan. Sütunla ya da dron düşünce çağrılır. */
+function puanOldu(v) { puanYaz(); hedefCiz(v); gorev('tek', O.puan); const e = $('puan'); e.classList.remove('zip'); void e.offsetWidth; e.classList.add('zip'); const m = MADALYA.find(q => q[0] > v && q[0] <= O.puan); if (m && !(O.meydan && v <= O.meydan.p && O.puan > O.meydan.p)) { duyur(`${m[1]}!`, 2000); cal('gorev'); S.konfeti(O.p); } }
 function olaylar() {
   const p = O.p; for (const [ad, v] of O.olay) {
     if (ad === 'cirp') { cal('zipla'); S.cirp(p); }
-    else if (ad === 'gecti') { puanYaz(); hedefCiz(v); gorev('sutun'); gorev('tek', O.puan); if (O.goz) gorev('goz'); const e = $('puan'); e.classList.remove('zip'); void e.offsetWidth; e.classList.add('zip'); cal('tik'); const m = MADALYA.find(q => q[0] > v && q[0] <= O.puan); if (m && !(O.meydan && v <= O.meydan.p && O.puan > O.meydan.p)) { duyur(`${m[1]}!`, 2000); cal('gorev'); S.konfeti(p); } }
+    else if (ad === 'gecti') { gorev('sutun'); if (O.goz) gorev('goz'); cal('tik'); puanOldu(v); }
     else if (ad === 'bolge') { muzikBolge(MUZIK[v]); if (performance.now() - duyuT > 250) duyur(BOLGE[v]); }
-    else if (ad === 'alev') { gorev('alev'); cal('alev'); S.kap(); S.sac(5, p.x + .4, p.y + .2, '#ffb347', 5, .09, .35); kalkanCiz(); }
+    else if (ad === 'alev') { gorev('alev'); cal('alev'); if (v.ar?.durum) S.dronaAt(p); S.kap(); S.sac(5, p.x + .4, p.y + .2, '#ffb347', 5, .09, .35); kalkanCiz(); }
     else if (ad === 'guc') { cal('esya'); duyur(GUC[v].ad); S.sac(20, p.x + .3, p.y, '#ffd34d', 8, .13, .6); S.kap(); titre(30); gucCiz(); gorev('guc'); }
     else if (ad === 'kalkan') { gorev('kalkan'); cal('guc'); duyur('Kalkan hazır!'); S.sac(18, p.x, p.y, '#7fd8ff', 8, .12, .6); kalkanCiz(); }
     else if (ad === 'kir') { cal('kir'); titre(60); S.sars = .8; for (let y = -3; y <= 3; y++) S.sac(6, v ? v.x : p.x, v ? p.y + y : .4, ['#f0dfb6', '#12a594', '#e8b93a'][Math.abs(y) % 3], 9, .24, .9); kalkanCiz(); duyur('Kalkan korudu!'); }
-    else if (ad === 'bitti') { cal('bitti'); muzik(false); titre(140); S.sars = 1; S.sac(18, p.x + .4, p.y, '#ffd34d', 8, .14, .7); }
+    else if (ad === 'kapisma') { cal('kapisma'); document.body.dataset.kapisma = ''; dronBar(); duyur('Dron geldi! Kızarınca kaç', 2200); titre(60); }
+    else if (ad === 'ates') cal('serit');
+    else if (ad === 'vuruldu') { cal('tokez'); S.sars = .9; S.sac(16, p.x + .3, p.y, '#ff5a3a', 8, .13, .6); duyur('Bir daha vurulma!'); titre(90); }
+    else if (ad === 'dronvur') { cal('dronvur'); S.dronDustu(); document.body.removeAttribute('data-kapisma'); puanOldu(v); duyur('Dron düştü! +5 puan, +15 alev', 2300); titre(120); }
+    else if (ad === 'dronkacti') { cal('dronkacti'); document.body.removeAttribute('data-kapisma'); duyur('Dron kaçtı'); }
+    else if (ad === 'bitti') { document.body.removeAttribute('data-kapisma'); cal('bitti'); muzik(false); titre(140); S.sars = 1; S.sac(18, p.x + .4, p.y, '#ffd34d', 8, .14, .7); }
     else if (ad === 'yer') { cal('indi'); S.sac(12, p.x, .2, '#e9dcc6', 6, .15, .5); }
   } O.olay.length = 0;
 }
@@ -114,5 +126,5 @@ const sesYaz = () => { $('ses').setAttribute('aria-pressed', kayit.ses); sesKis(
 try {
   S = new Sahne($('tuval'), az); await S.yukle(b => { $('yukleCubuk').style.width = Math.min(100, b / 2355732 * 100) + '%'; $('yukleYazi').textContent = b < 2355732 ? `Innox hazırlanıyor, ${(b / 1048576).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} MB` : 'Konya kuruluyor'; });
   S.giydir(kayit.giyilen); meydanAl(); S.isit(new Ucus(7)); menu(); requestAnimationFrame(kare); setTimeout(() => S.hazirla(() => O), 300);
-  if (/^(localhost|127\.)/.test(location.hostname)) window.__ucus = { giydir: g => S.giydir(g), kartAc, meydanAl, get O() { return O; }, S, kayit, hazirla, cirp, menu, get ekran() { return ekran; } };   // yalnız yerel sınama
+  if (/^(localhost|127\.)/.test(location.hostname)) window.__ucus = { giydir: g => S.giydir(g), kartAc, meydanAl, ozelBak, get O() { return O; }, S, kayit, hazirla, cirp, menu, get ekran() { return ekran; } };   // yalnız yerel sınama
 } catch (e) { console.error(e); $('yukleYazi').textContent = /webgl/i.test(e?.message) ? 'Bu tarayıcı 3B grafiği açamadı. Donanım hızlandırmayı açıp yeniden dene.' : 'Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.'; }
