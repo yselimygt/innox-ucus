@@ -4,7 +4,9 @@ InnoMIS Community'nin maskotu Innox, kuyruğuyla Konya'nın üstünde uçuyor. T
 
 **Oyna:** https://yselimygt.github.io/innox-ucus/
 
-- Beş bölge: Mevlana, Sille, Konya Ovası, Kelebekler Vadisi, Kampüs
+- Dokuz bölge: Mevlana, Zafer, Kampüs, Alaaddin, Sille, Meram, Selçuklu, Kelebekler Vadisi, Konya Ovası
+- Güçler: mıknatıs, yavaş çekim, çift puan
+- Her gün üç görev
 - İki mod: Klasik ve Innox'un gözünden Tilki Gözü
 - Günün uçuşu, skor kartı ve arkadaşına meydan okuma bağlantısı
 - Alevle ve madalyayla açılan kostümler

@@ -1,6 +1,6 @@
 // Innox Uçuş – Innox Koşu'dan alınan çizimler: alev, pervane izi, gökyüzü, kar, tüy ışığı ve model sadeleştirme.
 import * as THREE from 'three';
-import { C, ORTAK, DOKU, boya, birles } from './ortak/yapi.js';
+import { C, ORTAK, DOKU, boya, birles, kutu, silindir, sik } from './ortak/yapi.js';
 
 /** Alev: ortada kıvrılan uzun bir dil, çevresinde kısa diller. Dibi sarı, ucu kızıl. */
 export function alevGeo() {
@@ -60,3 +60,10 @@ export function sadelestir(kok) {
       const m = new THREE.SkinnedMesh(g, kenarIsik(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62, metalness: 0, side: L[0].material.side }))), o = L[0]; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); ust.add(m); m.bind(o.skeleton, o.bindMatrix); m.castShadow = true; m.frustumCulled = false; for (const q of L) { q.removeFromParent(); q.geometry.dispose(); }
     }
   }
+/** Havada asılı duran güçler. */
+const gucSekil = {
+  miknatis: () => birles([boya(new THREE.TorusGeometry(.32, .13, 8, 14, Math.PI), '#e8324f').rotateZ(Math.PI), ...[-.32, .32].flatMap(x => [kutu('#e8324f', .25, .2, .25, x, .1), kutu('#ffffff', .26, .18, .26, x, .28)])]),
+  ikikat: () => birles([silindir('#ffd34d', .48, .48, .12, 0, 0, 0, 16, Math.PI / 2), ...[-1, 1].flatMap(y => [kutu('#0f3d4c', .1, .34, .16, -.2, 0, 0, 0, 0, y * .75), kutu('#0f3d4c', .09, .09, .16, .06, y > 0 ? .2 : -.2), kutu('#0f3d4c', .3, .08, .16, .2, y > 0 ? .2 : -.2)]), kutu('#0f3d4c', .3, .08, .16, .2, 0), kutu('#0f3d4c', .08, .2, .16, .31, .1), kutu('#0f3d4c', .08, .2, .16, .09, -.1)]),
+  yavas: () => birles([silindir('#7d5bd6', .5, .5, .14, 0, 0, 0, 20, Math.PI / 2), silindir('#fff6e6', .4, .4, .18, 0, 0, 0, 20, Math.PI / 2), kutu('#0f3d4c', .07, .28, .2, 0, .12, 0), kutu('#0f3d4c', .22, .07, .2, .09, 0, 0), ...[-.3, .3].map(x => silindir('#ffd34d', .11, .11, .16, x, .48, 0, 10, 0, x < 0 ? .6 : -.6))]),
+};
+const gucHazir = {}; export const gucGeo = t => gucHazir[t] ||= sik(gucSekil[t]());

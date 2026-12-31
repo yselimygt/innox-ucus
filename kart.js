@@ -3,14 +3,14 @@ import { gunTohum, madalya } from './kural.js';
 const EN = 1080, BOY = 1350, AY = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 export const gunYaz = t => { const [, a, g] = t.split('-').map(Number); return `${g} ${AY[a - 1]}`; };
 export const adTemiz = s => String(s || '').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, 16);
-// Bağlantı: #u=tohum_puan_gün_ad. Tohum aynı olunca sütunlar da aynıdır. # bölümü sunucuya gönderilmez.
-export const meydanYaz = (K, ad, adres) => `${adres}#u=${(K.tohum >>> 0).toString(36)}_${K.p}_${K.gun || 0}_${encodeURIComponent(adTemiz(ad))}`;
+// Bağlantı: #u=tohum_puan[-sütun]_gün_ad. Tohum aynı olunca sütunlar da aynıdır. # bölümü sunucuya gönderilmez.
+export const meydanYaz = (K, ad, adres) => `${adres}#u=${(K.tohum >>> 0).toString(36)}_${K.p}${K.s && K.s !== K.p ? '-' + K.s : ''}_${K.gun || 0}_${encodeURIComponent(adTemiz(ad))}`;
 /** Bozuk bağlantıda null verir. */
 export function meydanOku(h) {
-  const e = /^#u=([0-9a-z]{1,7})_(\d{1,4})_(\d{4}-\d\d-\d\d|0)_(.*)$/.exec(h || ''); if (!e) return null; const tohum = parseInt(e[1], 36), p = +e[2]; if (tohum > 0xffffffff || p < 1) return null; const ay = +e[3].slice(5, 7), g = +e[3].slice(8);
-  let ad = ''; try { ad = adTemiz(decodeURIComponent(e[4])); } catch { /* ad okunamadı */ } return { tohum, p, gun: e[3] !== '0' && ay > 0 && ay < 13 && g > 0 && g < 32 && gunTohum(e[3]) === tohum ? e[3] : null, ad: ad || 'Arkadaşın' };
+  const e = /^#u=([0-9a-z]{1,7})_(\d{1,4})(?:-(\d{1,4}))?_(\d{4}-\d\d-\d\d|0)_(.*)$/.exec(h || ''); if (!e) return null; const tohum = parseInt(e[1], 36), p = +e[2], s = +(e[3] ?? e[2]); if (tohum > 0xffffffff || p < 1 || s < 1 || s > p) return null; const ay = +e[4].slice(5, 7), g = +e[4].slice(8);
+  let ad = ''; try { ad = adTemiz(decodeURIComponent(e[5])); } catch { /* ad okunamadı */ } return { tohum, p, s, gun: e[4] !== '0' && ay > 0 && ay < 13 && g > 0 && g < 32 && gunTohum(e[4]) === tohum ? e[4] : null, ad: ad || 'Arkadaşın' };
 }
-export const kartYazi = (K, ad, adres) => `Innox Uçuş${K.gun ? `, günün uçuşu (${gunYaz(K.gun)})` : ''}: ${K.p} sütun geçtim. Bayrağım gökyüzünde, geçebilir misin? ${meydanYaz(K, ad, adres)}`;
+export const kartYazi = (K, ad, adres) => `Innox Uçuş${K.gun ? `, günün uçuşu (${gunYaz(K.gun)})` : ''}: ${K.p} puan topladım. Bayrağım gökyüzünde, geçebilir misin? ${meydanYaz(K, ad, adres)}`;
 
 const kutu = (x, a, b, w, h, r) => { x.beginPath(); x.roundRect(a, b, w, h, r); };
 function siluet(x, Y) {   // Konya: Yeşil Kubbe, minareler, kubbeler
@@ -33,7 +33,7 @@ export async function kartCiz(K, tilki, ad, adres) {
   if (K.gun) { x.fillStyle = '#0f3d4c'; kutu(x, 270, 176, 540, 70, 35); x.fill(); yazi(`Günün uçuşu, ${gunYaz(K.gun)}`, EN / 2, 225, 39, '#ffd34d', 800, 490); }
   x.drawImage(tilki, EN / 2 - 320, 235, 640, 640);
   x.fillStyle = '#fff6e6'; kutu(x, 50, 900, 980, 400, 48); x.fill(); const M = madalya(K.p), or = M ? 610 : EN / 2, en = M ? 720 : 880; if (M) madalyaCiz(x, 180, 1070, M[2]);
-  yazi(ad ? `${ad} Konya’nın üstünde uçtu` : 'Konya’nın üstünde uçtum', or, 966, 38, '#0f3d4c', 600, en); yazi(`${K.p} sütun`, or, 1086, 128, '#c94400', 800, en); yazi([M?.[1], `${K.a} alev`, K.g && 'Tilki Gözü'].filter(Boolean).join(', '), or, 1144, 40, '#0f3d4c', 600, en);
+  yazi(ad ? `${ad} Konya’nın üstünde uçtu` : 'Konya’nın üstünde uçtum', or, 966, 38, '#0f3d4c', 600, en); yazi(`${K.p} puan`, or, 1086, 128, '#c94400', 800, en); yazi([M?.[1], `${K.a} alev`, K.g && 'Tilki Gözü'].filter(Boolean).join(', '), or, 1144, 40, '#0f3d4c', 600, en);
   x.fillStyle = '#e6d8c4'; x.fillRect(100, 1178, 880, 4); if (logo.naturalWidth) x.drawImage(logo, 100, 1208, 250, 250 * logo.naturalHeight / logo.naturalWidth);
   x.textAlign = 'right'; yazi('Bayrağımı geçebilir misin?', 980, adres ? 1232 : 1250, 36, '#0f3d4c', 800, 580); if (adres) yazi(adres, 980, 1272, 29, '#0b6f67', 600, 580); return c;
 }
